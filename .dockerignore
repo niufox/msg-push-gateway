@@ -1,0 +1,16 @@
+__pycache__
+*.pyc
+*.pyo
+.env
+.git
+.gitignore
+data/
+msg_gateway.db
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+.venv
+venv
+*.md
+.DS_Store

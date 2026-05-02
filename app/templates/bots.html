@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}机器人管理 - 消息推送网关{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="bi bi-robot me-2"></i>机器人管理</h2>
+    <a href="/bots/new" class="btn btn-primary">
+        <i class="bi bi-plus-lg me-1"></i>新增机器人
+    </a>
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>名称</th>
+                        <th>平台</th>
+                        <th>Webhook 地址</th>
+                        <th>频率限制</th>
+                        <th>状态</th>
+                        <th>创建时间</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for bot in bots %}
+                    <tr>
+                        <td class="fw-semibold">{{ bot.name }}</td>
+                        <td>
+                            {% if bot.platform == 'dingtalk' %}
+                                <span class="badge bg-primary"><i class="bi bi-chat-dots me-1"></i>钉钉</span>
+                            {% elif bot.platform == 'zjgdingtalk' %}
+                                <span class="badge bg-warning text-dark"><i class="bi bi-building me-1"></i>浙政钉</span>
+                            {% elif bot.platform == 'wecom' %}
+                                <span class="badge bg-success"><i class="bi bi-wechat me-1"></i>企业微信</span>
+                            {% else %}
+                                <span class="badge bg-secondary">{{ bot.platform }}</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-muted" style="max-width: 250px;">
+                            <span class="text-truncate d-inline-block" style="max-width: 250px;" title="{{ bot.webhook_url }}">{{ bot.webhook_url }}</span>
+                        </td>
+                        <td><span class="badge bg-info text-dark">{{ bot.rate_limit }}/分钟</span></td>
+                        <td>
+                            {% if bot.enabled %}
+                                <span class="badge bg-success">已启用</span>
+                            {% else %}
+                                <span class="badge bg-secondary">已禁用</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-nowrap">{{ bot.created_at.strftime('%Y-%m-%d %H:%M') if bot.created_at else '-' }}</td>
+                        <td class="text-nowrap">
+                            <a href="/bots/{{ bot.id }}/edit" class="btn btn-sm btn-outline-primary me-1" title="编辑">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                            <form action="/bots/{{ bot.id }}/delete" method="post" class="d-inline" onsubmit="return confirm('确定删除机器人「{{ bot.name }}」吗？')">
+                                <button type="submit" class="btn btn-sm btn-outline-danger" title="删除">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="7" class="text-center text-muted py-4">
+                            <i class="bi bi-inbox fs-3 d-block mb-2"></i>
+                            暂无机器人，点击右上角新增
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

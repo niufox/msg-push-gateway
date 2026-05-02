@@ -1,0 +1,18 @@
+services:
+  msg-gateway:
+    build: .
+    container_name: msg-gateway
+    ports:
+      - "8765:8765"
+    volumes:
+      # Persist SQLite database outside container
+      - ./data:/app/data
+    environment:
+      - MSG_DB_PATH=/app/data/msg_gateway.db
+      - TZ=Asia/Shanghai
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8765/api/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3

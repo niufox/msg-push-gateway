@@ -1,0 +1,172 @@
+{% extends "base.html" %}
+{% block title %}推送日志 - 消息推送网关{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="bi bi-journal-text me-2"></i>推送日志</h2>
+</div>
+
+<!-- Filter bar -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="get" class="row g-3 align-items-end">
+            <div class="col-auto">
+                <label class="form-label small text-muted">平台</label>
+                <select name="platform" class="form-select form-select-sm">
+                    <option value="">全部平台</option>
+                    <option value="dingtalk" {% if filters.platform == 'dingtalk' %}selected{% endif %}>钉钉</option>
+                    <option value="zjgdingtalk" {% if filters.platform == 'zjgdingtalk' %}selected{% endif %}>浙政钉</option>
+                    <option value="wecom" {% if filters.platform == 'wecom' %}selected{% endif %}>企业微信</option>
+                </select>
+            </div>
+            <div class="col-auto">
+                <label class="form-label small text-muted">状态</label>
+                <select name="status" class="form-select form-select-sm">
+                    <option value="">全部状态</option>
+                    <option value="success" {% if filters.status == 'success' %}selected{% endif %}>成功</option>
+                    <option value="failed" {% if filters.status == 'failed' %}selected{% endif %}>失败</option>
+                    <option value="rate_limited" {% if filters.status == 'rate_limited' %}selected{% endif %}>限流</option>
+                </select>
+            </div>
+            <div class="col-auto">
+                <label class="form-label small text-muted">开始日期</label>
+                <input type="date" name="date_from" class="form-control form-control-sm" value="{{ filters.date_from or '' }}">
+            </div>
+            <div class="col-auto">
+                <label class="form-label small text-muted">结束日期</label>
+                <input type="date" name="date_to" class="form-control form-control-sm" value="{{ filters.date_to or '' }}">
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-search me-1"></i>筛选</button>
+                <a href="/logs" class="btn btn-sm btn-outline-secondary">重置</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Log table -->
+<div class="card">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>时间</th>
+                        <th>机器人</th>
+                        <th>平台</th>
+                        <th>类型</th>
+                        <th>内容预览</th>
+                        <th>状态</th>
+                        <th>详情</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for log in logs %}
+                    <tr>
+                        <td class="text-nowrap">{{ log.created_at.strftime('%Y-%m-%d %H:%M:%S') if log.created_at else '-' }}</td>
+                        <td>{{ log.bot_name }}</td>
+                        <td>
+                            {% if log.platform == 'dingtalk' %}
+                                <span class="badge bg-primary">钉钉</span>
+                            {% elif log.platform == 'zjgdingtalk' %}
+                                <span class="badge bg-warning text-dark">浙政钉</span>
+                            {% elif log.platform == 'wecom' %}
+                                <span class="badge bg-success">企业微信</span>
+                            {% else %}
+                                <span class="badge bg-secondary">{{ log.platform }}</span>
+                            {% endif %}
+                        </td>
+                        <td><span class="badge bg-info text-dark">{{ log.msg_type }}</span></td>
+                        <td class="text-truncate" style="max-width: 300px;">{{ log.content_preview }}</td>
+                        <td>
+                            {% if log.status == 'success' %}
+                                <span class="badge bg-success">成功</span>
+                            {% elif log.status == 'failed' %}
+                                <span class="badge bg-danger" title="{{ log.error }}">失败</span>
+                            {% elif log.status == 'rate_limited' %}
+                                <span class="badge bg-warning text-dark">限流</span>
+                            {% else %}
+                                <span class="badge bg-secondary">{{ log.status }}</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <button type="button" class="btn btn-sm btn-outline-info" data-bs-toggle="modal" data-bs-target="#logModal{{ log.id }}">
+                                <i class="bi bi-eye"></i>
+                            </button>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="7" class="text-center text-muted py-4">
+                            <i class="bi bi-inbox fs-3 d-block mb-2"></i>
+                            暂无推送日志
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Pagination -->
+{% if total_pages > 1 %}
+<nav class="mt-3">
+    <ul class="pagination pagination-sm justify-content-center">
+        {% for p in range(1, total_pages + 1) %}
+        <li class="page-item {% if p == current_page %}active{% endif %}">
+            <a class="page-link" href="?page={{ p }}{% if filters.platform %}&platform={{ filters.platform }}{% endif %}{% if filters.status %}&status={{ filters.status }}{% endif %}{% if filters.date_from %}&date_from={{ filters.date_from }}{% endif %}{% if filters.date_to %}&date_to={{ filters.date_to }}{% endif %}">{{ p }}</a>
+        </li>
+        {% endfor %}
+    </ul>
+</nav>
+{% endif %}
+
+<!-- Log detail modals -->
+{% for log in logs %}
+<div class="modal fade" id="logModal{{ log.id }}" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">推送日志详情 #{{ log.id }}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <dl class="row">
+                    <dt class="col-sm-3">时间</dt>
+                    <dd class="col-sm-9">{{ log.created_at.strftime('%Y-%m-%d %H:%M:%S') if log.created_at else '-' }}</dd>
+                    <dt class="col-sm-3">机器人</dt>
+                    <dd class="col-sm-9">{{ log.bot_name }}</dd>
+                    <dt class="col-sm-3">平台</dt>
+                    <dd class="col-sm-9">{{ log.platform }}</dd>
+                    <dt class="col-sm-3">消息类型</dt>
+                    <dd class="col-sm-9">{{ log.msg_type }}</dd>
+                    <dt class="col-sm-3">状态</dt>
+                    <dd class="col-sm-9">
+                        {% if log.status == 'success' %}
+                            <span class="badge bg-success">成功</span>
+                        {% elif log.status == 'failed' %}
+                            <span class="badge bg-danger">失败</span>
+                        {% elif log.status == 'rate_limited' %}
+                            <span class="badge bg-warning text-dark">限流</span>
+                        {% endif %}
+                    </dd>
+                    <dt class="col-sm-3">消息内容</dt>
+                    <dd class="col-sm-9"><pre class="mb-0 bg-light p-2 rounded" style="max-height: 200px; overflow-y: auto;">{{ log.content_preview }}</pre></dd>
+                    {% if log.error %}
+                    <dt class="col-sm-3">错误信息</dt>
+                    <dd class="col-sm-9"><span class="text-danger">{{ log.error }}</span></dd>
+                    {% endif %}
+                    {% if log.response %}
+                    <dt class="col-sm-3">响应内容</dt>
+                    <dd class="col-sm-9"><pre class="mb-0 bg-light p-2 rounded" style="max-height: 150px; overflow-y: auto;">{{ log.response }}</pre></dd>
+                    {% endif %}
+                </dl>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endfor %}
+{% endblock %}
