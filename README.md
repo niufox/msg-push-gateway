@@ -41,9 +41,19 @@ cd msg-push-gateway
 docker compose up -d
 ```
 
-### 方式二：本地运行
+### 方式二：本地运行（推荐使用虚拟环境）
 
 ```bash
+# 克隆仓库
+git clone https://github.com/niufox/msg-push-gateway.git
+cd msg-push-gateway
+
+# 创建并激活虚拟环境
+python3 -m venv venv
+source venv/bin/activate        # Linux / macOS
+# 或
+# .\venv\Scripts\activate       # Windows
+
 # 安装依赖
 pip install -r requirements.txt
 
@@ -52,6 +62,8 @@ python run.py
 # 或
 uvicorn app.main:app --host 0.0.0.0 --port 8765
 ```
+
+> 💡 退出虚拟环境：`deactivate`
 
 ### 访问
 
